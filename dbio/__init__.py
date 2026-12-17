@@ -1,8 +1,8 @@
 """Database execution layer for Job Market Pulse.
 
 Supports two backends transparently:
-- ``duckdb`` (default when Databricks credentials are absent): local embedded
-  single-file DuckDB analytical warehouse with zero cloud dependencies.
+- ``duckdb`` (default when Databricks credentials are absent or invalid): local
+  embedded single-file DuckDB analytical warehouse with zero cloud dependencies.
 - ``databricks``: remote Databricks SQL / Delta Lake warehouse via
   databricks-sql-connector.
 
@@ -27,6 +27,10 @@ logger = logging.getLogger(__name__)
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 _INIT_LOCK = threading.Lock()
+_DATABRICKS_PROBE_LOCK = threading.Lock()
+_DATABRICKS_FALLBACK_REASON: str | None = None
+_DATABRICKS_VERIFIED: bool = False
+
 _PLACEHOLDER_MARKERS = (
     "your-id",
     "your-warehouse-id",
@@ -38,12 +42,12 @@ _PLACEHOLDER_MARKERS = (
 def _get_setting(key: str) -> str | None:
     val = os.getenv(key)
     if val:
-        return val
+        return val.strip().strip('"').strip("'")
     try:
         import streamlit as st
 
         if hasattr(st, "secrets") and key in st.secrets:
-            return str(st.secrets[key])
+            return str(st.secrets[key]).strip().strip('"').strip("'")
     except Exception:
         pass
     return None
@@ -56,6 +60,41 @@ def _is_configured_value(val: str | None) -> bool:
     return not any(marker in lowered for marker in _PLACEHOLDER_MARKERS)
 
 
+def reset_backend_cache() -> None:
+    """Reset cached Databricks reachability probe (e.g., after updating token)."""
+    global _DATABRICKS_FALLBACK_REASON, _DATABRICKS_VERIFIED
+    with _DATABRICKS_PROBE_LOCK:
+        _DATABRICKS_FALLBACK_REASON = None
+        _DATABRICKS_VERIFIED = False
+
+
+def get_backend_notice() -> str | None:
+    """Return a human-readable notice if Databricks fell back to DuckDB."""
+    return _DATABRICKS_FALLBACK_REASON
+
+
+def _probe_databricks() -> bool:
+    """Verify Databricks connectivity/token once in auto-detect mode."""
+    global _DATABRICKS_FALLBACK_REASON, _DATABRICKS_VERIFIED
+    with _DATABRICKS_PROBE_LOCK:
+        if _DATABRICKS_VERIFIED:
+            return True
+        if _DATABRICKS_FALLBACK_REASON is not None:
+            return False
+        try:
+            _databricks.query_rows("SELECT 1 AS ok")
+            _DATABRICKS_VERIFIED = True
+            return True
+        except Exception as exc:
+            msg = str(exc).strip() or repr(exc)
+            _DATABRICKS_FALLBACK_REASON = (
+                f"Databricks connection failed ({msg}). "
+                "Running in standalone DuckDB mode — refresh DATABRICKS_TOKEN in .env / Streamlit Secrets to reconnect."
+            )
+            logger.warning("%s", _DATABRICKS_FALLBACK_REASON)
+            return False
+
+
 def get_backend() -> str:
     """Return active warehouse backend ('duckdb' or 'databricks')."""
     load_dotenv(PROJECT_ROOT / ".env")
@@ -66,7 +105,9 @@ def get_backend() -> str:
         _is_configured_value(_get_setting(k))
         for k in ("DATABRICKS_HOST", "DATABRICKS_HTTP_PATH", "DATABRICKS_TOKEN")
     )
-    return "databricks" if has_databricks else "duckdb"
+    if not has_databricks:
+        return "duckdb"
+    return "databricks" if _probe_databricks() else "duckdb"
 
 
 def _driver():
@@ -137,8 +178,10 @@ def ensure_initialized(force: bool = False) -> bool:
 __all__ = [
     "ensure_initialized",
     "get_backend",
+    "get_backend_notice",
     "insert_rows",
     "query_rows",
+    "reset_backend_cache",
     "run_sql",
     "run_sql_script",
     "split_statements",

@@ -14,7 +14,7 @@ for _p in Path(__file__).resolve().parents:
 import streamlit as st
 
 from app.crud import get_cataloged_skills, get_profile, upsert_profile
-from dbio import ensure_initialized, get_backend
+from dbio import ensure_initialized, get_backend, get_backend_notice, reset_backend_cache
 from marts.refresh import refresh_mart_views
 
 st.set_page_config(page_title="Target Profile - Job Market Pulse", page_icon="👤", layout="wide")
@@ -96,14 +96,18 @@ st.markdown("---")
 with st.expander("⚙️ Optional External Integrations (Adzuna API & Databricks Override)"):
     backend = get_backend()
     st.write(f"**Active Warehouse Backend**: `{backend}`")
+    notice = get_backend_notice()
+    if notice:
+        st.warning(f"⚠️ {notice}")
     st.caption(
         "Public ATS boards (Greenhouse, Lever, Ashby, Rippling) require zero API keys. "
-        "To also ingest Adzuna search results or connect your own Databricks SQL warehouse during this session, "
-        "provide your credentials below (or set them in `.env`)."
+        "To also ingest Adzuna search results or reconnect Databricks during this session, "
+        "provide your credentials below (or update `.env` / Streamlit Secrets)."
     )
     with st.form("optional_keys_form"):
         adz_id = st.text_input("ADZUNA_APP_ID (optional)", value="", placeholder="your_adzuna_app_id")
         adz_key = st.text_input("ADZUNA_APP_KEY (optional)", value="", type="password", placeholder="your_adzuna_app_key")
+        db_token = st.text_input("DATABRICKS_TOKEN (optional session override)", value="", type="password", placeholder="dapi_your_new_access_token")
         k1, k2, k3 = st.columns(3)
         with k1:
             adz_query = st.text_input("ADZUNA_QUERY", value=os.getenv("ADZUNA_QUERY", "data engineer"))
@@ -117,6 +121,10 @@ with st.expander("⚙️ Optional External Integrations (Adzuna API & Databricks
                 os.environ["ADZUNA_APP_ID"] = adz_id.strip()
             if adz_key.strip():
                 os.environ["ADZUNA_APP_KEY"] = adz_key.strip()
+            if db_token.strip():
+                os.environ["DATABRICKS_TOKEN"] = db_token.strip()
+                os.environ.pop("DB_BACKEND", None)
+                reset_backend_cache()
             os.environ["ADZUNA_QUERY"] = adz_query.strip() or "data engineer"
             os.environ["ADZUNA_COUNTRY"] = adz_country.strip() or "in"
             os.environ["ADZUNA_PAGES"] = str(int(adz_pages))

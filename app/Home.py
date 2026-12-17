@@ -17,7 +17,7 @@ for _p in Path(__file__).resolve().parents:
 import streamlit as st
 
 from app.crud import trigger_reload_pipeline
-from dbio import ensure_initialized, get_backend, query_rows
+from dbio import ensure_initialized, get_backend, get_backend_notice, query_rows
 
 st.set_page_config(
     page_title="Job Market Pulse",
@@ -32,6 +32,9 @@ st.title("💼 Job Market Pulse")
 st.caption("A multi-source data warehouse & career intelligence platform")
 
 backend = get_backend()
+notice = get_backend_notice()
+if notice:
+    st.warning(f"⚠️ {notice}")
 col1, col2, col3, col4 = st.columns(4)
 
 try:

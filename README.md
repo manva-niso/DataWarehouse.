@@ -9,6 +9,7 @@ It ingests live job postings from **Greenhouse, Lever, Ashby, Rippling, and Adzu
 
 | Access Mode | Link / Command | Notes |
 |---|---|---|
+| **💼 Interactive Live App (Streamlit Cloud)** | **[https://datawarehouse-de.streamlit.app/](https://datawarehouse-de.streamlit.app/)** | Full multi-page interactive app (Browse, My Matches, Bookmarks & Notes, Business Analytics, Excel Export) |
 | **⚡ Instant Public Dashboard (GitHub Pages)** | **[https://manva-niso.github.io/DataWarehouse./](https://manva-niso.github.io/DataWarehouse./)** | Always-on static dashboard (0s cold start), auto-updated every 12h via GitHub Actions from live warehouse ingestion |
 | **🖥️ One-Click Run (Windows)** | `.\start.bat` or `.\start.ps1` | Auto-installs deps, initializes local DuckDB warehouse, opens `http://127.0.0.1:8501` |
 | **🐧 One-Click Run (macOS / Linux)** | `./start.sh` | Auto-installs deps, initializes local DuckDB warehouse, opens `http://127.0.0.1:8501` |

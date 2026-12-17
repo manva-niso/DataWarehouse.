@@ -42,6 +42,26 @@ def test_get_backend_detects_placeholder_as_duckdb(monkeypatch):
         assert get_backend() == "duckdb"
 
 
+def test_get_backend_falls_back_to_duckdb_on_invalid_databricks_token(monkeypatch):
+    from dbio import get_backend_notice, reset_backend_cache
+
+    reset_backend_cache()
+    monkeypatch.delenv("DB_BACKEND", raising=False)
+    monkeypatch.setenv("DATABRICKS_HOST", "dbc-real.cloud.databricks.com")
+    monkeypatch.setenv("DATABRICKS_HTTP_PATH", "/sql/1.0/warehouses/abc123")
+    monkeypatch.setenv("DATABRICKS_TOKEN", "dapi_expired_token")
+    try:
+        with patch("dbio.load_dotenv"), patch(
+            "dbio._databricks.query_rows",
+            side_effect=RuntimeError("Invalid access token"),
+        ):
+            assert get_backend() == "duckdb"
+            notice = get_backend_notice()
+            assert notice and "Invalid access token" in notice
+    finally:
+        reset_backend_cache()
+
+
 def test_full_end_to_end_pipeline_and_crud_on_duckdb(monkeypatch, tmp_path):
     db_file = tmp_path / "test_jmp.duckdb"
     monkeypatch.setenv("DB_BACKEND", "duckdb")

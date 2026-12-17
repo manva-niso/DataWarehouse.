@@ -35,11 +35,11 @@ def _load_env() -> None:
 def _get_setting(key: str, default: str | None = None) -> str | None:
     val = os.getenv(key)
     if val:
-        return val
+        return val.strip().strip('"').strip("'")
     try:
         import streamlit as st
         if hasattr(st, "secrets") and key in st.secrets:
-            return str(st.secrets[key])
+            return str(st.secrets[key]).strip().strip('"').strip("'")
     except Exception:
         pass
     return default
