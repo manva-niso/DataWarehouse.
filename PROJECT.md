@@ -10,32 +10,28 @@ orchestration, analytics marts, and downstream consumption.
 
 ## System Boundary
 
-The system begins at four public job APIs and ends at reusable mart views and
-an Excel tracker. It does not include a web frontend or an always-on scheduler.
+The system ingests from five public/API job sources (`Adzuna`, `Greenhouse`, `Lever`, `Rippling`, `Ashby`) and delivers 11 reusable analytical mart views, a multi-page Streamlit web application (`app/Home.py`), a standalone CLI (`job-market-pulse`), an automated 12-hour GitHub Pages static dashboard (`site/index.html`), compressed DB + `.jsonl.gz` cold storage, and an Excel tracker.
 
 ```text
-REST APIs
+REST APIs (Adzuna optional + Greenhouse / Lever / Rippling / Ashby)
   -> ingestion extractors
-  -> raw_* Delta tables
-  -> staging SQL
-  -> star-schema warehouse
-  -> mart views
-  -> Excel / Power BI / Tableau / external SQL or Python consumers
+  -> raw_* bronze tables (DuckDB local or Databricks Delta)
+  -> staging SQL (normalization + cross-source deduplication)
+  -> star-schema warehouse (dim_*, fact_*, job_posting_detail, SCD2, cold_storage_archive)
+  -> 11 mart_* views
+  -> Streamlit App / Static GitHub Pages Dashboard / Excel / Power BI / Tableau
 ```
 
 ## Technology
 
 - Python 3.12+
-- `uv` for dependency and environment management
-- Databricks Free Edition
-- Unity Catalog: `workspace.default`
-- Delta Lake tables
-- Databricks SQL Connector for Python
-- Spark SQL / Databricks SQL
-- Requests for REST APIs
-- OpenPyXL for Excel output
-- Pytest for automated tests
-- Matplotlib for reproducible dashboard preview PNGs only
+- `uv` for dependency, lockfile, and CLI packaging (`pyproject.toml` / `job-market-pulse`)
+- **Dual Warehouse Backend**:
+  - **DuckDB** (default standalone local single-file analytical warehouse, zero cloud setup)
+  - **Databricks Free Edition** (optional Unity Catalog `workspace.default` + Delta Lake via `databricks-sql-connector`)
+- **Streamlit** multi-page intelligence app (`https://datawarehouse-de.streamlit.app/`)
+- **GitHub Pages + Actions** (`https://manva-niso.github.io/DataWarehouse./`) for always-on static analytics
+- Requests, OpenPyXL, PyYAML, Pytest, Matplotlib
 
 ## Folder Responsibilities
 
@@ -104,6 +100,7 @@ retention windows.
 | `raw_greenhouse` | Greenhouse JSON text, run ID, ingestion timestamp |
 | `raw_lever` | Lever JSON text, run ID, ingestion timestamp |
 | `raw_rippling` | Rippling detail JSON text, run ID, ingestion timestamp |
+| `raw_ashby` | Ashby JSON text, run ID, ingestion timestamp |
 
 ### Dimensions
 
@@ -120,8 +117,14 @@ retention windows.
 | Table | Contents |
 |---|---|
 | `fact_job_posting` | Current deduplicated job postings |
+| `fact_job_posting_archive` | Lean historical metadata for archived postings (retains longitudinal SQL mart coverage) |
+| `job_posting_detail` | Descriptions, URLs, salary ranges, employment types, experience & fresher flags |
+| `cold_storage_archive` | Gzip-compressed Base64 payloads for persistent cold storage across local & cloud |
 | `fact_posting_skill_mention` | Posting-to-skill many-to-many rows |
-| `applications` | User-maintained application dates |
+| `applications` | User-maintained application dates & status lifecycle |
+| `job_notes` | Private user research notes per posting |
+| `hidden_jobs` | Dismissed postings excluded from Browse & Matches |
+| `user_profile` | Single-row target career profile for match scoring |
 
 ### Logs
 
@@ -132,16 +135,12 @@ retention windows.
 
 ## Operating Sequence
 
-1. Copy `.env.example` to `.env` and add local credentials.
-2. Add or update public boards in `config/companies.yaml`.
-3. Apply or reapply the schema:
-   `uv run python -m orchestration.apply_schema`
-4. Run the pipeline:
-   `uv run python -m orchestration.run_pipeline`
-5. Inspect source counts and DQ logs in Databricks.
-6. Export the tracker or refresh the BI tool.
-7. Run retention cleanup when appropriate:
-   `cleanup_raw_tables(retention_days=30)`.
+1. **Quick Start (Standalone DuckDB)**: Run `.\start.bat` (Windows), `./start.sh` (macOS/Linux), or `uv run job-market-pulse` — schema and marts auto-initialize on first launch.
+2. *(Optional)* Copy `.env.example` to `.env` if connecting to Databricks or adding Adzuna credentials.
+3. Add or update public boards in `config/companies.yaml`.
+4. Run ingestion + ELT + retention cleanup:
+   `uv run job-market-pulse --ingest` (or `uv run python -m orchestration.run_pipeline`), which automatically runs `archive_stale_postings(retention_days=7)` and `cleanup_raw_tables(retention_days=30)`.
+5. Build the static GitHub Pages snapshot anytime with `uv run job-market-pulse --build-site --no-ui`.
 
 ## How to Inspect Jobs
 
@@ -186,6 +185,4 @@ Examples and output-specific guidance are in `../docs/outputs-guide.md`.
 
 ## Verification Status
 
-The latest verified state includes four configured sources, 1,602 staged/fact
-postings, four populated marts, SCD2 company loading, retention cleanup, an
-Excel export, four PNG dashboard previews, and 58 passing tests.
+The current verified state includes 5 integrated sources (Adzuna, Greenhouse, Lever, Rippling, Ashby), dual DuckDB/Databricks execution via `dbio`, 11 analytical mart views, persistent `cold_storage_archive` + lean `fact_job_posting_archive`, automated 30-day raw cleanup, the `job-market-pulse` CLI + 1-click launchers, GitHub Pages static export + CI/CD workflows, and **92 passing tests** (`uv run pytest`).

@@ -147,6 +147,8 @@ sequenceDiagram
 | **Gold** | `dim_company` | Dimension (SCD2) | Tracks company metadata with `valid_from`, `valid_to`, and `is_current` flags. |
 | **Gold** | `fact_job_posting` | Fact Table | Lean transactional fact table holding active job postings and surrogate foreign keys. |
 | **Gold** | `job_posting_detail` | Gold Table | Full job descriptions, application URLs, structured salary ranges, and employment types. |
+| **Gold** | `fact_job_posting_archive` | Archive Metadata Table | Retains lean historical metadata (`is_fresher`, `experience_level`, dates) so longitudinal SQL marts preserve full coverage. |
+| **Gold** | `cold_storage_archive` | Compressed Archive Table | Stores gzip-compressed Base64 JSON payloads persistently in DB alongside local `exports/*.jsonl.gz`. |
 | **Marts** | `mart_application_tracker` | Analytical View | Primary consumable view for job applications, status lifecycles, and interview notes. |
 | **Marts** | `mart_skill_demand_trend` | Analytical View | Skill frequency trends over rolling 7-day, 30-day, and 90-day time windows. |
 | **Marts** | `mart_hiring_velocity` | Analytical View | Measures new postings per company per week to detect active hiring spikes. |
