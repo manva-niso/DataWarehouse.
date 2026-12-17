@@ -14,9 +14,10 @@ from datetime import date
 import streamlit as st
 
 from app.crud import add_note, hide_job, mark_application, save_job
-from dbio import query_rows
+from dbio import ensure_initialized, query_rows
 
 st.set_page_config(page_title="My Matches - Job Market Pulse", page_icon="🎯", layout="wide")
+ensure_initialized()
 
 st.title("🎯 My Job Matches")
 st.caption("Personalized recommendations scored against your target profile using multi-factor transparent rules")
@@ -62,6 +63,10 @@ SELECT
   matched_skills,
   matched_skill_count,
   is_likely_closed,
+  is_fresher,
+  experience_level,
+  min_years_exp,
+  max_years_exp,
   match_score,
   skill_match_score,
   role_match_score,

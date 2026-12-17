@@ -26,7 +26,7 @@ from app.crud import (
     trigger_archive,
     trigger_reload_pipeline,
 )
-from dbio import query_rows
+from dbio import ensure_initialized, query_rows
 from orchestration.archive_encoder import (
     ENCODED_ARCHIVE_PATH,
     get_existing_archived_ids,
@@ -34,6 +34,7 @@ from orchestration.archive_encoder import (
 )
 
 st.set_page_config(page_title="Browse Opportunities - Job Market Pulse", page_icon="🔍", layout="wide")
+ensure_initialized()
 
 st.title("🔍 Browse Job Opportunities")
 st.caption("Search, filter, and inspect verified job postings across Adzuna, Greenhouse, Lever, Ashby, and Rippling")
@@ -226,7 +227,8 @@ elif recency_choice == "Past 30 Days":
 
 # Skills Filter
 if selected_skills:
-    skill_literals = ", ".join(f"'{s}'" for s in selected_skills)
+    escaped = [s.replace("'", "''") for s in selected_skills]
+    skill_literals = ", ".join(f"'{s}'" for s in escaped)
     where_clauses.append(
         f"t.posting_id IN (SELECT m.posting_id FROM fact_posting_skill_mention m "
         f"JOIN dim_skill s ON s.skill_id = m.skill_id WHERE s.skill_name IN ({skill_literals}))"

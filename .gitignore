@@ -4,6 +4,13 @@ __pycache__/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
+*.egg-info/
+build/
+dist/
+
+# Local embedded DuckDB warehouse and generated static site JSON snapshots
+data/
+site/data/*.json
 
 exports/*
 !exports/.gitkeep

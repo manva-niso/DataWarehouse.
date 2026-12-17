@@ -37,8 +37,8 @@ Job Market Pulse — a data warehouse pipeline that ingests job postings from mu
 
 Do not skip ahead to step 9+ before steps 1-8 work end to end on one source. One working vertical slice before scaling sources.
 
-## Phase 2 roadmap (approved, see docs/ROADMAP.md)
-Beyond the build order below, the approved Phase 2 plan adds: `job_posting_detail` (descriptions/URLs/salaries), `role_family` classification, applications status lifecycle + `job_notes` + `hidden_jobs` + `user_profile`, archive-then-delete retention for live facts, a rule-based job-matching engine (`mart_job_match`), a Streamlit CRUD app, six business-analytics marts (role market, seasonality, salary, source quality, funnel, longevity), Power BI + Tableau report builds, and a later RAG assistant. Follow `docs/ROADMAP.md` phases in order; re-verify with its per-phase commands.
+## Phase 2 roadmap (approved, see ../docs/ROADMAP.md)
+Beyond the build order below, the approved Phase 2 plan adds: `job_posting_detail` (descriptions/URLs/salaries), `role_family` classification, applications status lifecycle + `job_notes` + `hidden_jobs` + `user_profile`, archive-then-delete retention for live facts, a rule-based job-matching engine (`mart_job_match`), a Streamlit CRUD app, six business-analytics marts (role market, seasonality, salary, source quality, funnel, longevity), Power BI + Tableau report builds, and a later RAG assistant. Follow `../docs/ROADMAP.md` phases in order; re-verify with its per-phase commands.
 
 ## Repo structure
 ```
@@ -108,7 +108,7 @@ job-market-pulse/
 - Cross-source duplicate posting → dedup key = normalized(company_name) + title + normalized(location); keep earliest `first_seen_at`; document this as a known false-positive risk for exact-title-collision edge cases, don't try to solve perfectly
 - Missing `closing_date` from a source that doesn't provide one → store as NULL in warehouse, render as `"Not specified"` in the Excel export (not blank — blank should only mean "not yet applied")
 - Posting re-seen on a later day → update `last_seen_at`, do not create a duplicate fact row
-- Posting no longer appears in any pull → do not keep it in the live facts forever: `is_likely_closed` is computed downstream in a mart as `last_seen_at < today - 3 days`, and postings that are past `closing_date` or absent for the configured retention window are ARCHIVED to `fact_job_posting_archive` (with `archive_reason`) and then removed from the live `fact_job_posting` — history is preserved in the archive for analytics; tracked applications/notes survive via a live ∪ archive union in the tracker mart (Phase 2, see `docs/ROADMAP.md`)
+- Posting no longer appears in any pull → do not keep it in the live facts forever: `is_likely_closed` is computed downstream in a mart as `last_seen_at < today - 3 days`, and postings that are past `closing_date` or absent for the configured retention window are ARCHIVED to `fact_job_posting_archive` (with `archive_reason`) and then removed from the live `fact_job_posting` — history is preserved in the archive for analytics; tracked applications/notes survive via a live ∪ archive union in the tracker mart (Phase 2, see `../docs/ROADMAP.md`)
 - `dim_company` unchanged attributes → do NOT create a new SCD2 version; only version on actual change
 - Excel export with zero rows → still write valid file with headers, never crash
 - Excel export file locked/open → catch PermissionError, retry once with timestamp-suffixed filename
@@ -133,7 +133,7 @@ Put tests under `/tests`, mirroring the module structure (`tests/ingestion/`, `t
 - Log everything to `pipeline_run_log` / `data_quality_log`; never fail silently
 - Prefer partial success + logged failure over aborting the whole pipeline run
 - API keys / board tokens in `.env`, never hardcoded; `config/companies.yaml` holds per-company board slugs/tokens (not secrets)
-- Before adding or changing an external connection, update `docs/integration-registry.md` and `docs/setup-checklist.md`; never store secret values in tracked files.
+- Before adding or changing an external connection, update `../docs/integration-registry.md` and `../docs/setup-checklist.md`; never store secret values in tracked files.
 
 ## Out of scope (do not build unless explicitly asked)
 - Always-on scheduler / continuous execution

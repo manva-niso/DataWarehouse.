@@ -121,3 +121,11 @@ def test_main_all_sources_failed_skips_downstream(
     rp.main()
     assert any(call.args[1] == "FAILED" for call in mock_log.call_args_list)
     mock_staging.assert_not_called()
+
+
+def test_fetch_source_adzuna_skips_gracefully_without_credentials(monkeypatch):
+    monkeypatch.delenv("ADZUNA_APP_ID", raising=False)
+    monkeypatch.delenv("ADZUNA_APP_KEY", raising=False)
+    with patch("orchestration.run_pipeline.load_dotenv"):
+        assert rp._fetch_source("adzuna") == []
+

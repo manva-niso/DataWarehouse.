@@ -1,5 +1,3 @@
-version: "3.8"
-
 services:
   app:
     build:
@@ -9,10 +7,23 @@ services:
     restart: unless-stopped
     ports:
       - "8501:8501"
-    env_file:
-      - .env
+    environment:
+      # Defaults to local embedded DuckDB (zero cloud credentials required).
+      # Set DB_BACKEND=databricks and DATABRICKS_* in .env or environment to use Databricks.
+      - DB_BACKEND=${DB_BACKEND:-duckdb}
+      - DATABRICKS_HOST=${DATABRICKS_HOST:-}
+      - DATABRICKS_HTTP_PATH=${DATABRICKS_HTTP_PATH:-}
+      - DATABRICKS_TOKEN=${DATABRICKS_TOKEN:-}
+      - DATABRICKS_CATALOG=${DATABRICKS_CATALOG:-workspace}
+      - DATABRICKS_SCHEMA=${DATABRICKS_SCHEMA:-default}
+      - ADZUNA_APP_ID=${ADZUNA_APP_ID:-}
+      - ADZUNA_APP_KEY=${ADZUNA_APP_KEY:-}
+      - ADZUNA_QUERY=${ADZUNA_QUERY:-data engineer}
+      - ADZUNA_COUNTRY=${ADZUNA_COUNTRY:-in}
+      - ADZUNA_PAGES=${ADZUNA_PAGES:-1}
     volumes:
-      # Mount exports directory for persistent cold-storage archives and Excel downloads
+      # Persistent local DuckDB warehouse & cold-storage archives / Excel exports
+      - ./data:/app/data
       - ./exports:/app/exports
       # Optional: mount custom companies and user profile
       - ./config/profile.yaml:/app/config/profile.yaml:ro

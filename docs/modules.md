@@ -9,7 +9,7 @@
 | Export | in_progress | Marts | Excel tracker export and application updates |
 | Exports | todo | Export | Generated workbook output |
 | Dashboard | todo | Marts | Power BI or Tableau dashboard |
-| Documentation | todo | All modules | Architecture, module graph, changelog, screenshots |
+| Documentation | live | All modules | In-repo flow (architecture.md, modules.md, screenshots/) & external suite (../../docs/) |
 | Orchestration | in_progress | Ingestion, Staging, Warehouse, Marts | Manual pipeline entrypoint, run logging, cleanup |
 | Configuration | todo | None | Non-secret company/source configuration |
 | Tests | todo | Modules under test | Idempotency, edge-case, and parsing coverage |

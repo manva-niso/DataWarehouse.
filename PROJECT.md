@@ -182,7 +182,7 @@ External projects should read `workspace.default.mart_*` views. They can use:
 - Tableau Databricks connector
 - The generated Excel workbook
 
-Examples and output-specific guidance are in `docs/outputs-guide.md`.
+Examples and output-specific guidance are in `../docs/outputs-guide.md`.
 
 ## Verification Status
 

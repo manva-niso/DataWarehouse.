@@ -92,7 +92,11 @@ CREATE TABLE IF NOT EXISTS job_posting_detail (
   salary_max DOUBLE,
   currency STRING,
   employment_type STRING,
-  last_seen_at TIMESTAMP NOT NULL
+  last_seen_at TIMESTAMP NOT NULL,
+  min_years_exp INT,
+  max_years_exp INT,
+  is_fresher BOOLEAN,
+  experience_level STRING
 )
 USING DELTA
 COMMENT 'Detailed posting attributes: full description, URLs, compensation, and employment type.';

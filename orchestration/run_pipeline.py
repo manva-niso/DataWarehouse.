@@ -21,7 +21,7 @@ from pathlib import Path
 import yaml
 from dotenv import load_dotenv
 
-from dbio import insert_rows, query_rows, run_sql, run_sql_script
+from dbio import ensure_initialized, insert_rows, query_rows, run_sql, run_sql_script
 from ingestion.adzuna_extractor import RESULTS_PER_PAGE, fetch_adzuna_jobs
 from ingestion.ashby_extractor import fetch_ashby_jobs
 from ingestion.bigquery_io import write_to_bigquery_raw
@@ -143,15 +143,27 @@ def _company_configs() -> list[dict]:
     return data.get("companies", []) or []
 
 
+def _is_adzuna_configured() -> bool:
+    app_id = (os.getenv("ADZUNA_APP_ID") or "").strip()
+    app_key = (os.getenv("ADZUNA_APP_KEY") or "").strip()
+    query = (os.getenv("ADZUNA_QUERY") or "").strip()
+    country = (os.getenv("ADZUNA_COUNTRY") or "").strip()
+    if not all((app_id, app_key, query, country)):
+        return False
+    placeholders = ("your_adzuna_app_id", "your_adzuna_app_key")
+    return not any(p in app_id.lower() or p in app_key.lower() for p in placeholders)
+
+
 def _fetch_source(source: str) -> list[dict]:
     load_dotenv()
     companies = _company_configs()
     if source == "adzuna":
-        query = os.getenv("ADZUNA_QUERY")
-        country = os.getenv("ADZUNA_COUNTRY")
+        if not _is_adzuna_configured():
+            logger.info("Adzuna credentials/query not configured; skipping Adzuna source")
+            return []
+        query = os.getenv("ADZUNA_QUERY", "data engineer")
+        country = os.getenv("ADZUNA_COUNTRY", "in")
         pages = int(os.getenv("ADZUNA_PAGES", "1"))
-        if not query or not country:
-            raise RuntimeError("ADZUNA_QUERY and ADZUNA_COUNTRY must be set in .env")
         results: list[dict] = []
         for page in range(1, pages + 1):
             page_results = fetch_adzuna_jobs(query, country, page)
@@ -307,4 +319,5 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    ensure_initialized()
     main()

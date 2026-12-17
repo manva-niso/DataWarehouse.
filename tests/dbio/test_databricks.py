@@ -22,7 +22,8 @@ def test_split_statements_single_statement_without_semicolon():
 
 
 @patch("dbio.databricks.run_sql")
-def test_run_sql_script_runs_each_statement(mock_run_sql):
+def test_run_sql_script_runs_each_statement(mock_run_sql, monkeypatch):
+    monkeypatch.setenv("DB_BACKEND", "databricks")
     mock_run_sql.return_value = 0
     from dbio import run_sql_script
 

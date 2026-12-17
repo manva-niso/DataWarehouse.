@@ -23,7 +23,7 @@ until the report is saved from the desktop BI tool.
 
 ## Power BI Desktop
 
-1. Get Data -> Databricks, sign in with the SQL warehouse HTTP path and personal access token (see `docs/setup-checklist.md`).
+1. Get Data -> Databricks, sign in with the SQL warehouse HTTP path and personal access token (see `../../docs/setup-checklist.md`).
 2. Import the mart views: `mart_skill_demand_trend`, `mart_application_tracker`, `mart_hiring_velocity`, and `mart_company_activity`.
 3. Implement the four visuals in `dashboard-spec.md`.
 4. Save the `.pbix` workbook under `dashboard/` and export visual screenshots to `docs/screenshots/`.

@@ -12,9 +12,10 @@ for _p in Path(__file__).resolve().parents:
 
 import pandas as pd
 import streamlit as st
-from dbio import query_rows
+from dbio import ensure_initialized, query_rows
 
 st.set_page_config(page_title="Business Analytics - Job Market Pulse", page_icon="📊", layout="wide")
+ensure_initialized()
 
 st.title("📊 Labor Market Business Intelligence")
 st.caption("Aggregated analytics powered by Databricks SQL marts covering live and historical postings")

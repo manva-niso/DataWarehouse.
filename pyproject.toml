@@ -1,9 +1,16 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
 [project]
-name = "codes"
-version = "0.1.0"
+name = "job-market-pulse"
+version = "0.2.0"
+description = "Multi-source job-market data warehouse, DuckDB/Databricks ELT pipeline, and Streamlit career intelligence app."
+readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "databricks-sql-connector>=4.4.0",
+    "duckdb>=1.4.0",
     "openpyxl>=3.1.5",
     "pandas>=3.0.5",
     "python-dotenv>=1.2.2",
@@ -12,9 +19,36 @@ dependencies = [
     "streamlit>=1.63.0",
 ]
 
+[project.scripts]
+job-market-pulse = "app.cli:main"
+jmp = "app.cli:main"
+
 [dependency-groups]
 dev = [
     "matplotlib>=3.11.1",
     "pytest>=9.1.1",
     "streamlit>=1.30.0",
 ]
+
+[tool.setuptools]
+include-package-data = true
+
+[tool.setuptools.packages.find]
+include = [
+    "app*",
+    "config*",
+    "dbio*",
+    "export*",
+    "ingestion*",
+    "marts*",
+    "orchestration*",
+    "staging*",
+    "warehouse*",
+]
+
+[tool.setuptools.package-data]
+warehouse = ["*.sql"]
+staging = ["*.sql"]
+marts = ["*.sql"]
+orchestration = ["*.sql"]
+config = ["*.yaml"]

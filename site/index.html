@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Job Market Pulse — Live Career & Data Warehouse Intelligence</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --border: #263248;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #22c55e;
+      --amber: #f59e0b;
+      --purple: #a78bfa;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .container { max-width: 1280px; margin: 0 auto; padding: 24px 20px 64px; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 16px; border-bottom: 1px solid var(--border); padding-bottom: 20px; margin-bottom: 24px;
+    }
+    h1 { margin: 0; font-size: 1.85rem; letter-spacing: -0.02em; }
+    .subtitle { color: var(--muted); font-size: 0.95rem; margin-top: 4px; }
+    .badges { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .badge {
+      background: var(--surface-2); border: 1px solid var(--border);
+      padding: 6px 12px; border-radius: 999px; font-size: 0.8rem; color: var(--muted);
+    }
+    .badge.live { color: #86efac; border-color: #166534; background: rgba(22, 101, 52, 0.25); }
+    .kpis {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 16px; margin-bottom: 24px;
+    }
+    .kpi {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 18px 20px;
+    }
+    .kpi-label { color: var(--muted); font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-value { font-size: 2rem; font-weight: 700; margin-top: 6px; }
+    .tabs {
+      display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px;
+      border-bottom: 1px solid var(--border); padding-bottom: 12px;
+    }
+    .tab-btn {
+      background: var(--surface); border: 1px solid var(--border); color: var(--muted);
+      padding: 10px 18px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.92rem;
+    }
+    .tab-btn.active { background: var(--accent); color: #082f49; border-color: var(--accent); }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .filters {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px; background: var(--surface); border: 1px solid var(--border);
+      padding: 16px; border-radius: 12px; margin-bottom: 20px; align-items: end;
+    }
+    label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 5px; }
+    input[type="text"], select {
+      width: 100%; padding: 9px 11px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+      font-size: 0.9rem;
+    }
+    .checkbox-wrap {
+      display: flex; align-items: center; gap: 8px; padding: 9px 0; font-size: 0.9rem; cursor: pointer;
+    }
+    .job-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 18px 20px; margin-bottom: 14px; display: flex; justify-content: space-between;
+      gap: 16px; flex-wrap: wrap;
+    }
+    .job-main { flex: 1 1 540px; }
+    .job-title { font-size: 1.12rem; font-weight: 700; margin: 0 0 6px; }
+    .job-meta { color: var(--muted); font-size: 0.86rem; display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; }
+    .pill {
+      display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 0.76rem;
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+    }
+    .pill.fresher { background: rgba(34, 197, 94, 0.16); border-color: #16a34a; color: #86efac; }
+    .pill.role { background: rgba(56, 189, 248, 0.16); border-color: #0284c7; color: #7dd3fc; }
+    .job-desc { color: var(--muted); font-size: 0.86rem; margin: 8px 0 0; }
+    .job-actions { display: flex; flex-direction: column; justify-content: center; gap: 8px; min-width: 170px; }
+    .btn {
+      display: inline-block; text-align: center; padding: 10px 14px; border-radius: 8px;
+      font-weight: 600; font-size: 0.88rem; cursor: pointer; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text);
+    }
+    .btn.primary { background: var(--accent); color: #082f49; border-color: var(--accent); }
+    .btn.primary:hover { text-decoration: none; filter: brightness(1.08); }
+    .pagination {
+      display: flex; justify-content: space-between; align-items: center; margin: 16px 0;
+      color: var(--muted); font-size: 0.9rem; flex-wrap: wrap; gap: 10px;
+    }
+    .charts-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 18px;
+    }
+    .chart-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 18px; min-height: 340px;
+    }
+    .chart-card h3 { margin: 0 0 12px; font-size: 1rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; }
+    .empty-state {
+      background: var(--surface); border: 1px dashed var(--border); border-radius: 12px;
+      padding: 28px; text-align: center; color: var(--muted);
+    }
+    code { background: var(--surface-2); padding: 2px 6px; border-radius: 5px; font-size: 0.84rem; }
+    @media (max-width: 600px) {
+      .charts-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>💼 Job Market Pulse</h1>
+        <div class="subtitle">Multi-Source Data Warehouse &amp; Career Intelligence Platform — Instant Static Snapshot</div>
+      </div>
+      <div class="badges">
+        <span class="badge live" id="status-badge">Loading warehouse snapshot...</span>
+        <span class="badge" id="updated-badge">Updated: —</span>
+        <a class="badge" href="https://github.com/manva-niso/DataWarehouse." target="_blank" rel="noopener">GitHub Repo ↗</a>
+      </div>
+    </header>
+
+    <section class="kpis">
+      <div class="kpi"><div class="kpi-label">Live Opportunities</div><div class="kpi-value" id="kpi-live">—</div></div>
+      <div class="kpi"><div class="kpi-label">Monitored Companies</div><div class="kpi-value" id="kpi-companies">—</div></div>
+      <div class="kpi"><div class="kpi-label">Fresher / Entry Roles</div><div class="kpi-value" id="kpi-fresher">—</div></div>
+      <div class="kpi"><div class="kpi-label">Cataloged Skills</div><div class="kpi-value" id="kpi-skills">—</div></div>
+    </section>
+
+    <div id="no-data-banner" class="empty-state" style="display:none; margin-bottom:24px;">
+      <h3>No warehouse snapshot found yet</h3>
+      <p>This static dashboard renders exclusively from real ingested warehouse data (no dummy data).</p>
+      <p>Generate the live snapshot locally with <code>job-market-pulse --ingest --build-site</code> or run the <strong>Deploy GitHub Pages Dashboard</strong> workflow in GitHub Actions.</p>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="explorer">🔍 Job Explorer</button>
+      <button class="tab-btn" data-tab="analytics">📊 Market Intelligence</button>
+      <button class="tab-btn" data-tab="hub">🏛️ Enterprise &amp; Fresher Hub</button>
+    </div>
+
+    <!-- TAB 1: JOB EXPLORER -->
+    <section id="tab-explorer" class="tab-panel active">
+      <div class="filters">
+        <div>
+          <label for="f-search">Keyword Search</label>
+          <input type="text" id="f-search" placeholder="Spark, Databricks, dbt, Bengaluru..." />
+        </div>
+        <div>
+          <label for="f-role">Role Family</label>
+          <select id="f-role">
+            <option value="ALL">All Roles</option>
+            <option value="DE">DE (Data Engineering)</option>
+            <option value="DA">DA (Data Analytics)</option>
+            <option value="DS">DS (Data Science / ML)</option>
+            <option value="BI">BI (Business Intelligence)</option>
+            <option value="SWE">SWE (Software Engineering)</option>
+            <option value="OTHER">OTHER</option>
+          </select>
+        </div>
+        <div>
+          <label for="f-source">Source</label>
+          <select id="f-source">
+            <option value="ALL">All Sources</option>
+            <option value="greenhouse">Greenhouse</option>
+            <option value="lever">Lever</option>
+            <option value="ashby">Ashby</option>
+            <option value="rippling">Rippling</option>
+            <option value="adzuna">Adzuna</option>
+          </select>
+        </div>
+        <div>
+          <label for="f-company">Company</label>
+          <select id="f-company"><option value="ALL">All Companies</option></select>
+        </div>
+        <div>
+          <label>&nbsp;</label>
+          <label class="checkbox-wrap"><input type="checkbox" id="f-fresher" /> 🎓 Freshers / Entry Only</label>
+        </div>
+      </div>
+
+      <div class="pagination">
+        <span id="results-summary">0 matching jobs</span>
+        <div>
+          <button class="btn" id="prev-page">← Prev</button>
+          <span id="page-indicator" style="margin: 0 10px;">Page 1 / 1</span>
+          <button class="btn" id="next-page">Next →</button>
+        </div>
+      </div>
+
+      <div id="jobs-list"></div>
+    </section>
+
+    <!-- TAB 2: ANALYTICS -->
+    <section id="tab-analytics" class="tab-panel">
+      <div class="charts-grid">
+        <div class="chart-card">
+          <h3>Top Demanded Skills (mart_skill_demand_trend)</h3>
+          <canvas id="chart-skills"></canvas>
+        </div>
+        <div class="chart-card">
+          <h3>Role Family Distribution (mart_role_market)</h3>
+          <canvas id="chart-roles"></canvas>
+        </div>
+        <div class="chart-card">
+          <h3>Top Hiring Companies (mart_company_activity)</h3>
+          <canvas id="chart-companies"></canvas>
+        </div>
+        <div class="chart-card">
+          <h3>Seasonal Hiring Distribution (mart_posting_seasonality)</h3>
+          <canvas id="chart-season"></canvas>
+        </div>
+        <div class="chart-card">
+          <h3>Source Quality &amp; Volume (mart_source_quality)</h3>
+          <div id="table-source-quality"></div>
+        </div>
+        <div class="chart-card">
+          <h3>Salary Benchmarks (mart_salary_summary)</h3>
+          <div id="table-salary"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: ENTERPRISE & FRESHER HUB -->
+    <section id="tab-hub" class="tab-panel">
+      <div class="filters">
+        <div>
+          <label for="hub-cat">Category</label>
+          <select id="hub-cat">
+            <option value="ALL">All Categories</option>
+            <option value="big_tech">Big Tech &amp; Global Engineering</option>
+            <option value="indian_unicorns">Indian Unicorns</option>
+            <option value="quant_and_finance">Quant, HFT &amp; Investment Banking</option>
+            <option value="analytics_and_consulting">Analytics &amp; Consulting</option>
+            <option value="fresher_trainee_programs">Fresher &amp; Off-Campus Drives</option>
+            <option value="fellowships_and_hackathons">Fellowships &amp; Hackathons</option>
+          </select>
+        </div>
+        <div>
+          <label for="hub-search">Search Hub</label>
+          <input type="text" id="hub-search" placeholder="Google, Infosys, Quant, Bengaluru..." />
+        </div>
+      </div>
+      <div id="hub-list"></div>
+    </section>
+  </div>
+
+  <script>
+    const PAGE_SIZE = 15;
+    let state = { data: null, filteredJobs: [], page: 1, charts: {} };
+
+    function esc(s) {
+      return String(s ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    }
+
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    async function loadDashboard() {
+      try {
+        const res = await fetch("./data/dashboard.json", { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        state.data = data;
+
+        const k = data.kpis || {};
+        document.getElementById("kpi-live").textContent = (k.live_opportunities || 0).toLocaleString();
+        document.getElementById("kpi-companies").textContent = (k.companies_count || 0).toLocaleString();
+        document.getElementById("kpi-fresher").textContent = (k.fresher_count || 0).toLocaleString();
+        document.getElementById("kpi-skills").textContent = (k.skills_count || 0).toLocaleString();
+
+        const ts = data.generated_at ? new Date(data.generated_at).toUTCString() : "—";
+        document.getElementById("updated-badge").textContent = "Updated: " + ts;
+        document.getElementById("status-badge").textContent =
+          "🟢 Live Snapshot (" + (data.backend || "warehouse").toUpperCase() + ")";
+
+        if (!data.jobs || data.jobs.length === 0) {
+          document.getElementById("no-data-banner").style.display = "block";
+        }
+
+        populateCompanyFilter(data.jobs || []);
+        applyJobFilters();
+        renderAnalytics(data);
+        renderHub();
+      } catch (err) {
+        document.getElementById("status-badge").textContent = "⚠️ Snapshot not generated";
+        document.getElementById("no-data-banner").style.display = "block";
+      }
+    }
+
+    function populateCompanyFilter(jobs) {
+      const sel = document.getElementById("f-company");
+      const companies = [...new Set(jobs.map((j) => j.company_name).filter(Boolean))].sort();
+      companies.forEach((c) => {
+        const opt = document.createElement("option");
+        opt.value = c;
+        opt.textContent = c;
+        sel.appendChild(opt);
+      });
+    }
+
+    function applyJobFilters() {
+      const jobs = (state.data && state.data.jobs) || [];
+      const q = document.getElementById("f-search").value.trim().toLowerCase();
+      const role = document.getElementById("f-role").value;
+      const src = document.getElementById("f-source").value;
+      const comp = document.getElementById("f-company").value;
+      const fresherOnly = document.getElementById("f-fresher").checked;
+
+      state.filteredJobs = jobs.filter((j) => {
+        if (role !== "ALL" && j.role_family !== role) return false;
+        if (src !== "ALL" && !String(j.posting_id || "").toLowerCase().startsWith(src + "-")) return false;
+        if (comp !== "ALL" && j.company_name !== comp) return false;
+        if (fresherOnly && !j.is_fresher && j.experience_level !== "FRESHER") return false;
+        if (q) {
+          const hay = [j.job_title, j.company_name, j.location, j.matched_skills, j.description_preview]
+            .join(" ").toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+      state.page = 1;
+      renderJobsPage();
+    }
+
+    function renderJobsPage() {
+      const total = state.filteredJobs.length;
+      const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+      state.page = Math.min(Math.max(1, state.page), totalPages);
+      const start = (state.page - 1) * PAGE_SIZE;
+      const slice = state.filteredJobs.slice(start, start + PAGE_SIZE);
+
+      document.getElementById("results-summary").textContent = `${total.toLocaleString()} matching opportunities`;
+      document.getElementById("page-indicator").textContent = `Page ${state.page} / ${totalPages}`;
+
+      const container = document.getElementById("jobs-list");
+      if (slice.length === 0) {
+        container.innerHTML = `<div class="empty-state">No jobs match the current filters.</div>`;
+        return;
+      }
+
+      container.innerHTML = slice.map((j) => {
+        const applyUrl = j.apply_url || j.posting_url || `https://www.google.com/search?q=${encodeURIComponent((j.company_name || "") + " " + (j.job_title || "") + " jobs")}`;
+        const freshPill = (j.is_fresher || j.experience_level === "FRESHER")
+          ? `<span class="pill fresher">🎓 Fresher / Entry</span>` : "";
+        const sal = j.salary_max
+          ? `<span class="pill">💰 ${esc(j.currency || "")} ${Number(j.salary_min || 0).toLocaleString()} - ${Number(j.salary_max).toLocaleString()}</span>`
+          : "";
+        const skills = (j.matched_skills || "").split(",").map((s) => s.trim()).filter(Boolean).slice(0, 6)
+          .map((s) => `<span class="pill">${esc(s)}</span>`).join(" ");
+        return `
+          <article class="job-card">
+            <div class="job-main">
+              <h3 class="job-title">${esc(j.job_title)} — <span style="color:var(--accent)">${esc(j.company_name)}</span></h3>
+              <div class="job-meta">
+                <span class="pill role">${esc(j.role_family || "OTHER")}</span>
+                ${freshPill}
+                <span>📍 ${esc(j.location || "Unspecified")}</span>
+                <span>📅 ${esc(j.date_posted || "Recent")}</span>
+                ${sal}
+              </div>
+              <div>${skills}</div>
+              ${j.description_preview ? `<p class="job-desc">${esc(j.description_preview)}...</p>` : ""}
+            </div>
+            <div class="job-actions">
+              <a class="btn primary" href="${esc(applyUrl)}" target="_blank" rel="noopener">🚀 Apply Now ↗</a>
+              ${j.posting_url && j.posting_url !== applyUrl ? `<a class="btn" href="${esc(j.posting_url)}" target="_blank" rel="noopener">View Posting</a>` : ""}
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    ["f-search", "f-role", "f-source", "f-company", "f-fresher"].forEach((id) => {
+      document.getElementById(id).addEventListener(id === "f-search" ? "input" : "change", applyJobFilters);
+    });
+    document.getElementById("prev-page").addEventListener("click", () => { state.page--; renderJobsPage(); });
+    document.getElementById("next-page").addEventListener("click", () => { state.page++; renderJobsPage(); });
+
+    function makeBarChart(canvasId, labels, datasets, horizontal = false) {
+      const ctx = document.getElementById(canvasId);
+      if (!ctx) return;
+      if (state.charts[canvasId]) state.charts[canvasId].destroy();
+      state.charts[canvasId] = new Chart(ctx, {
+        type: "bar",
+        data: { labels, datasets },
+        options: {
+          indexAxis: horizontal ? "y" : "x",
+          responsive: true,
+          plugins: { legend: { labels: { color: "#cbd5e1" } } },
+          scales: {
+            x: { ticks: { color: "#94a3b8" }, grid: { color: "#1e293b" } },
+            y: { ticks: { color: "#94a3b8" }, grid: { color: "#1e293b" } },
+          },
+        },
+      });
+    }
+
+    function renderAnalytics(data) {
+      const skills = (data.skill_demand || []).slice(0, 12);
+      makeBarChart(
+        "chart-skills",
+        skills.map((r) => r.skill_name),
+        [{ label: "Postings Mentioning Skill", data: skills.map((r) => r.postings), backgroundColor: "#38bdf8" }],
+        true
+      );
+
+      const roleTotals = {};
+      (data.role_market || []).forEach((r) => {
+        roleTotals[r.role_family] = (roleTotals[r.role_family] || 0) + Number(r.total_postings || 0);
+      });
+      const roleLabels = Object.keys(roleTotals);
+      makeBarChart(
+        "chart-roles",
+        roleLabels,
+        [{ label: "Total Postings", data: roleLabels.map((k) => roleTotals[k]), backgroundColor: "#a78bfa" }]
+      );
+
+      const comps = (data.company_activity || []).slice(0, 12);
+      makeBarChart(
+        "chart-companies",
+        comps.map((c) => c.company_name),
+        [
+          { label: "Active", data: comps.map((c) => c.active_postings), backgroundColor: "#22c55e" },
+          { label: "Likely Closed", data: comps.map((c) => c.likely_closed_postings), backgroundColor: "#f59e0b" },
+        ],
+        true
+      );
+
+      const seasonOrder = ["Winter", "Spring", "Summer", "Fall / Autumn"];
+      const seasonTotals = {};
+      (data.seasonality || []).forEach((s) => {
+        seasonTotals[s.season] = (seasonTotals[s.season] || 0) + Number(s.posting_count || 0);
+      });
+      makeBarChart(
+        "chart-season",
+        seasonOrder,
+        [{ label: "Postings by Season", data: seasonOrder.map((s) => seasonTotals[s] || 0), backgroundColor: "#20b2aa" }]
+      );
+
+      const sq = data.source_quality || [];
+      document.getElementById("table-source-quality").innerHTML = sq.length
+        ? `<table><thead><tr><th>Source</th><th>Postings</th><th>Companies</th><th>Incomplete %</th></tr></thead><tbody>` +
+          sq.map((r) => `<tr><td>${esc(r.source_id)}</td><td>${r.total_postings}</td><td>${r.distinct_companies}</td><td>${r.incomplete_percentage}%</td></tr>`).join("") +
+          `</tbody></table>`
+        : `<div class="empty-state">No source quality data yet.</div>`;
+
+      const sal = (data.salary_summary || []).slice(0, 12);
+      document.getElementById("table-salary").innerHTML = sal.length
+        ? `<table><thead><tr><th>Role</th><th>Location</th><th>Currency</th><th>Avg Min - Max</th></tr></thead><tbody>` +
+          sal.map((r) => `<tr><td>${esc(r.role_family)}</td><td>${esc(r.location)}</td><td>${esc(r.currency)}</td><td>${Number(r.avg_salary_min || 0).toLocaleString()} - ${Number(r.avg_salary_max || 0).toLocaleString()}</td></tr>`).join("") +
+          `</tbody></table>`
+        : `<div class="empty-state">No salary data reported in current snapshot.</div>`;
+    }
+
+    function renderHub() {
+      const cats = (state.data && state.data.enterprise_portals) || {};
+      const chosen = document.getElementById("hub-cat").value;
+      const q = document.getElementById("hub-search").value.trim().toLowerCase();
+      let items = [];
+      Object.entries(cats).forEach(([catKey, list]) => {
+        if (chosen !== "ALL" && catKey !== chosen) return;
+        (list || []).forEach((it) => items.push({ ...it, _cat: catKey }));
+      });
+      if (q) {
+        items = items.filter((it) => JSON.stringify(it).toLowerCase().includes(q));
+      }
+      const el = document.getElementById("hub-list");
+      if (items.length === 0) {
+        el.innerHTML = `<div class="empty-state">No matching enterprise portals found.</div>`;
+        return;
+      }
+      el.innerHTML = items.map((it) => {
+        const title = it.company || it.name || "Portal";
+        const url = it.careers_url || it.url || "#";
+        const locs = Array.isArray(it.locations) ? it.locations.join(", ") : (it.locations || "");
+        const progs = Array.isArray(it.programs) ? it.programs.join(", ") : (it.programs || "");
+        return `
+          <article class="job-card">
+            <div class="job-main">
+              <h3 class="job-title">${esc(title)} <span class="pill">${esc(it._cat.replaceAll("_", " "))}</span></h3>
+              <div class="job-meta">
+                ${locs ? `<span>📍 ${esc(locs)}</span>` : ""}
+                ${it.industry ? `<span>🏢 ${esc(it.industry)}</span>` : ""}
+                ${it.program_name ? `<span>🎯 ${esc(it.program_name)}</span>` : ""}
+              </div>
+              ${progs ? `<p class="job-desc"><strong>Programs:</strong> ${esc(progs)}</p>` : ""}
+              ${it.hiring_criteria ? `<p class="job-desc"><strong>Eligibility:</strong> ${esc(it.hiring_criteria)}</p>` : ""}
+              ${it.description ? `<p class="job-desc">${esc(it.description)}</p>` : ""}
+            </div>
+            <div class="job-actions">
+              <a class="btn primary" href="${esc(url)}" target="_blank" rel="noopener">🚀 Open Portal ↗</a>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    document.getElementById("hub-cat").addEventListener("change", renderHub);
+    document.getElementById("hub-search").addEventListener("input", renderHub);
+
+    loadDashboard();
+  </script>
+</body>
+</html>

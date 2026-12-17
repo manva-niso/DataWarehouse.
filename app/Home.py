@@ -7,7 +7,7 @@ and tracking data engineering and analytics career opportunities.
 import sys
 from pathlib import Path
 
-# Ensure repository root is in sys.path
+# Ensure repository root is in sys.path when launched via `streamlit run app/Home.py`
 for _p in Path(__file__).resolve().parents:
     if (_p / "dbio").is_dir() and (_p / "app").is_dir():
         if str(_p) not in sys.path:
@@ -16,6 +16,9 @@ for _p in Path(__file__).resolve().parents:
 
 import streamlit as st
 
+from app.crud import trigger_reload_pipeline
+from dbio import ensure_initialized, get_backend, query_rows
+
 st.set_page_config(
     page_title="Job Market Pulse",
     page_icon="💼",
@@ -23,31 +26,51 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
+ensure_initialized()
+
 st.title("💼 Job Market Pulse")
 st.caption("A multi-source data warehouse & career intelligence platform")
 
-# Top Highlights
+backend = get_backend()
 col1, col2, col3, col4 = st.columns(4)
 
 try:
-    from dbio import query_rows
-
     total_live = query_rows("SELECT COUNT(*) AS n FROM fact_job_posting")[0]["n"]
     total_tracked = query_rows("SELECT COUNT(*) AS n FROM applications")[0]["n"]
-    total_companies = query_rows("SELECT COUNT(DISTINCT company_name) AS n FROM dim_company WHERE is_current = TRUE")[0]["n"]
+    total_companies = query_rows(
+        "SELECT COUNT(DISTINCT company_name) AS n FROM dim_company WHERE is_current = TRUE"
+    )[0]["n"]
     total_skills = query_rows("SELECT COUNT(*) AS n FROM dim_skill")[0]["n"]
 
     col1.metric("Live Opportunities", f"{total_live:,}")
     col2.metric("Bookmarked Jobs", f"{total_tracked:,}")
     col3.metric("Monitored Companies", f"{total_companies:,}")
     col4.metric("Cataloged Skills", f"{total_skills:,}")
-    st.success("🟢 Connected to Databricks SQL Warehouse (workspace.default)")
-except Exception as e:
-    st.info("💡 Warehouse is in offline/cached mode or requires connection verification. Connect to Databricks SQL to see live metrics.")
-    col1.metric("Live Opportunities", "1,602")
-    col2.metric("Bookmarked Jobs", "49")
-    col3.metric("Monitored Companies", "42")
-    col4.metric("Cataloged Skills", "52")
+
+    if backend == "duckdb":
+        st.success("🦆 Connected to Local Embedded Warehouse (DuckDB — zero cloud setup required)")
+    else:
+        st.success("🧱 Connected to Databricks SQL Warehouse (workspace.default)")
+
+    if total_live == 0:
+        st.info(
+            "Warehouse schema is initialized and ready (0 postings ingested yet). "
+            "Click below to fetch real live postings from 40+ public company career boards."
+        )
+        if st.button("🔄 Ingest Real Live Jobs Now", type="primary"):
+            with st.spinner("Fetching live postings from Greenhouse, Lever, Ashby, Rippling, and Adzuna (if configured)..."):
+                res = trigger_reload_pipeline()
+                st.success(f"Ingested {res['total_rows']:,} real postings!")
+                st.rerun()
+except Exception as exc:
+    col1.metric("Live Opportunities", "—")
+    col2.metric("Bookmarked Jobs", "—")
+    col3.metric("Monitored Companies", "—")
+    col4.metric("Cataloged Skills", "—")
+    st.error(
+        f"Unable to connect to the `{backend}` warehouse: {exc}. "
+        "Verify your `.env` / Streamlit secrets, or unset `DATABRICKS_*` to use local DuckDB."
+    )
 
 st.markdown("---")
 
@@ -94,5 +117,4 @@ with col_b:
     """)
 
 st.markdown("---")
-st.info("Use the sidebar on the left to navigate between pages. Configure your target career preferences anytime in **Profile**.")
-
+st.info("Use the sidebar on the left to navigate between pages. Configure your target career preferences and optional API keys anytime in **Profile**.")

@@ -1,30 +1,37 @@
 # Job Market Pulse
 
-Job Market Pulse is a multi-source job-market data warehouse and career intelligence platform.
-It ingests public job postings, stores raw JSON in Databricks Delta Lake,
-normalizes and deduplicates records, loads a star schema, publishes 11 analytical
-marts, and provides an interactive Streamlit intelligence application.
+Job Market Pulse is a multi-source job-market data warehouse, automated ELT pipeline, and career intelligence platform.
+It ingests live job postings from **Greenhouse, Lever, Ashby, Rippling, and Adzuna**, normalizes and deduplicates records, loads a star schema with SCD Type 2 company tracking, publishes 11 analytical marts, and serves both an interactive **Streamlit** application and an instant-load **GitHub Pages** dashboard.
 
-## 🚀 Key Documentation & Guides
-- 📈 [**Enterprise Scaling Plan & Roadmap**](docs/SCALING_PLAN.md) — 5-phase plan: Distributed Celery crawlers, Delta Liquid Clustering, Redis query caching, and Mosaic AI vector search.
-- ☁️ [**100% Free Cloud Deployment Guide**](docs/FREE_STREAMLIT_DEPLOYMENT_GUIDE.md) — Step-by-step zero-cost deployment to Streamlit Community Cloud (no credit card, no local execution).
-- 🐳 [**Docker & Containerization Guide**](docs/deployment.md) — Multi-stage Dockerfile and Docker Compose configurations.
-- 🗺️ [**Engineering Roadmap**](docs/ROADMAP.md) — Completed milestones and architecture progression.
+---
 
-The project is designed as a portfolio-quality data engineering system rather
-than a disposable scraper. The important properties are rerunnable stages,
-clear source isolation, idempotent warehouse loads, data-quality logging, and
-outputs that other tools can consume without reading raw tables.
+## 🌐 Live Dashboards & One-Click Try
+
+| Access Mode | Link / Command | Notes |
+|---|---|---|
+| **⚡ Instant Public Dashboard (GitHub Pages)** | **[https://manva-niso.github.io/DataWarehouse./](https://manva-niso.github.io/DataWarehouse./)** | Always-on static dashboard (0s cold start), auto-updated every 12h via GitHub Actions from live warehouse ingestion |
+| **🖥️ One-Click Run (Windows)** | `.\start.bat` or `.\start.ps1` | Auto-installs deps, initializes local DuckDB warehouse, opens `http://127.0.0.1:8501` |
+| **🐧 One-Click Run (macOS / Linux)** | `./start.sh` | Auto-installs deps, initializes local DuckDB warehouse, opens `http://127.0.0.1:8501` |
+| **📦 Global CLI Install (`uv`)** | `uv tool install .` then `job-market-pulse` | Run from anywhere; auto-creates `~/.job-market-pulse/data/job_market_pulse.duckdb` |
+| **🐳 Zero-`.env` Docker** | `docker compose up -d --build` | Runs immediately in local DuckDB mode at `http://localhost:8501` |
+
+> **Zero Cloud Setup Required:** By default, Job Market Pulse runs standalone on an embedded **DuckDB** warehouse and pulls from 40+ public ATS boards in `config/companies.yaml` with **zero API keys**. No dummy data is shipped—on first launch, click **🔄 Ingest Real Live Jobs Now** (or pass `--ingest`) to populate real postings.
+
+---
+
+## 🚀 Pipeline Flow & Architecture Guides
+
+- 🏗️ [**Pipeline Architecture & Sequence Flow**](docs/architecture.md) — Complete Medallion architecture, data flow diagram, and end-to-end execution sequence diagram.
+- 📦 [**Module Dependency Flow Graph**](docs/modules.md) — Dependency flow and module contracts across the pipeline.
+- 📚 [**Master Documentation Directory**](../docs/README.md) — Enterprise scaling plan, engineering roadmap, interview JD alignment, and deployment guides.
 
 ## What It Does
 
-The pipeline follows this sequence:
-
 ```text
-Adzuna / Greenhouse / Lever / Rippling
+Adzuna (optional) / Greenhouse / Lever / Ashby / Rippling
         |
         v
-raw_* Delta tables          append-only JSON bronze layer
+raw_* tables                append-only JSON bronze layer
         |
         v
 staging_postings_normalized source-specific parsing and cleansing
@@ -33,205 +40,123 @@ staging_postings_normalized source-specific parsing and cleansing
 staging_postings            cross-source deduplication
         |
         v
-dim_* + fact_*              star-schema warehouse and SCD2 companies
+dim_* + fact_*              star-schema warehouse, experience parser & SCD2 companies
         |
         v
-mart_* views                dashboard and export contract
+mart_* views (11 marts)     dashboard, matching engine & export contract
         |
-        +--> Excel tracker
-        +--> Power BI / Tableau
-        +--> Other Python or SQL projects
+        +--> Interactive Streamlit Web App (app/Home.py)
+        +--> Static GitHub Pages Dashboard (site/index.html + site/data/dashboard.json)
+        +--> Formatted Excel Tracker (exports/*.xlsx)
+        +--> Compressed Cold-Storage Archive (exports/*.jsonl.gz)
 ```
 
-The current live verification loaded 50 Adzuna, 892 Greenhouse, 697 Lever,
-and 1 Rippling/Gather payloads. The warehouse contained 1,602 deduplicated
-postings at that verification point. Counts change when the APIs change or a
-new pipeline run is performed.
+---
 
-## Backend
+## ⚡ CLI & Quick Start Commands
 
-The backend is Databricks Free Edition using Unity Catalog and Delta Lake:
+Install & run locally with `uv`:
 
-```text
-catalog: workspace
-schema:  default
-```
-
-The legacy `hive_metastore` catalog is disabled in this workspace. Python
-access is centralized in `dbio/`, which wraps `databricks-sql-connector`.
-Never commit `.env`; use `.env.example` as the configuration template.
-
-Required local variables:
-
-```text
-DATABRICKS_HOST
-DATABRICKS_HTTP_PATH
-DATABRICKS_TOKEN
-DATABRICKS_CATALOG=workspace
-DATABRICKS_SCHEMA=default
-ADZUNA_APP_ID
-ADZUNA_APP_KEY
-ADZUNA_QUERY
-ADZUNA_COUNTRY
-ADZUNA_PAGES
-```
-
-Public board identifiers are stored in `config/companies.yaml`. Secrets and
-tokens stay in `.env`.
-
-## Quick Start
-
-Install the environment:
-
-```text
+```bash
 uv sync
+uv run job-market-pulse
 ```
 
-Apply the schema once, or rerun it safely:
+Useful CLI flags:
 
-```text
-uv run python -m orchestration.apply_schema
+```bash
+# Initialize schema & marts only (DuckDB)
+uv run job-market-pulse --init-only
+
+# Ingest real live postings, run full ELT pipeline, then launch the web app
+uv run job-market-pulse --ingest
+
+# Headless ingest + build static GitHub Pages JSON snapshot
+uv run job-market-pulse --ingest --build-site --no-ui
+
+# Export saved opportunities to Excel
+uv run job-market-pulse --export exports/application_tracker.xlsx --no-ui
+
+# Force Databricks backend instead of local DuckDB
+uv run job-market-pulse --backend databricks
 ```
 
-Run the complete pipeline:
+Run the full automated test suite:
 
-```text
-uv run python -m orchestration.run_pipeline
-```
-
-The pipeline obtains a file lock, fetches each source independently, logs
-source results, runs staging and data-quality checks, loads dimensions and
-facts, refreshes marts, logs the overall result, and releases the lock.
-
-Generate the Excel tracker:
-
-```text
-uv run python -c "from export.export_tracker import export_tracker_to_excel; export_tracker_to_excel('exports/application_tracker.xlsx')"
-```
-
-Generate the verified dashboard preview images:
-
-```text
-uv run python dashboard/generate_screenshots.py
-```
-
-Run all tests:
-
-```text
+```bash
 uv run pytest
 ```
 
-The current suite contains 58 tests covering extractors, retries, parsing,
-empty results, idempotency-oriented behavior, data quality, exports, locking,
-SCD2 SQL execution, and Rippling pagination.
+---
+
+## 🗄️ Dual Warehouse Backends (DuckDB Default + Optional Databricks)
+
+`dbio/` automatically selects the warehouse backend:
+
+1. **Local Standalone (`duckdb` — Default):** Used automatically whenever `DB_BACKEND=duckdb` or Databricks credentials are unset/placeholders. Stores data in `data/job_market_pulse.duckdb` (or `~/.job-market-pulse/data/job_market_pulse.duckdb` when installed globally via `uv tool install`).
+2. **Cloud Lakehouse (`databricks` — Optional):** Activated automatically when `DATABRICKS_HOST`, `DATABRICKS_HTTP_PATH`, and `DATABRICKS_TOKEN` are configured in `.env` (or Streamlit Cloud Secrets), or via `DB_BACKEND=databricks`.
+
+Use `.env.example` as an optional template if you want to connect Databricks or add Adzuna credentials:
+
+```text
+DB_BACKEND=duckdb
+DATABRICKS_HOST=dbc-your-id.cloud.databricks.com
+DATABRICKS_HTTP_PATH=/sql/1.0/warehouses/your-warehouse-id
+DATABRICKS_TOKEN=dapi_your_access_token
+DATABRICKS_CATALOG=workspace
+DATABRICKS_SCHEMA=default
+
+ADZUNA_APP_ID=your_adzuna_app_id
+ADZUNA_APP_KEY=your_adzuna_app_key
+ADZUNA_QUERY=data engineer
+ADZUNA_COUNTRY=in
+ADZUNA_PAGES=1
+```
+
+> **Note:** Leaving `ADZUNA_*` blank or at placeholder values cleanly skips Adzuna while still ingesting all public Greenhouse, Lever, Ashby, and Rippling company boards configured in `config/companies.yaml`. You can also enter session-only Adzuna credentials directly inside the app's **Profile → Optional External Integrations** panel.
+
+---
+
+## 🌐 Deploying Your Own GitHub Pages Dashboard
+
+The included workflow [`.github/workflows/deploy_pages.yml`](.github/workflows/deploy_pages.yml) builds and publishes `site/` automatically every 12 hours and on every push to `main`:
+
+1. In your GitHub repository, open **Settings → Pages** and set **Source** to **GitHub Actions**.
+2. *(Optional)* In **Settings → Secrets and variables → Actions**, add `ADZUNA_APP_ID` and `ADZUNA_APP_KEY` if you want Adzuna listings included alongside the 40+ public ATS boards.
+3. Run the **Deploy GitHub Pages Dashboard** workflow (or push to `main`). Your instant-load dashboard is live at `https://<username>.github.io/<repo>/`.
+
+---
 
 ## Repository Guide
 
-Read `PROJECT.md` for the technical project guide and `docs/outputs-guide.md`
-for the complete output catalogue and external-consumer examples.
-
 | Path | Purpose |
 |---|---|
-| `ingestion/` | REST API clients and raw payload writing |
-| `dbio/` | Databricks connection, SQL execution, queries, and batch inserts |
-| `staging/` | Four-source normalization, deduplication, and DQ checks |
-| `warehouse/` | Delta schema, dimensions, facts, loaders, and SCD2 company logic |
-| `marts/` | Four dashboard/export views |
-| `orchestration/` | Schema application, pipeline entrypoint, and retention cleanup |
-| `export/` | Excel tracker and application updates |
-| `exports/` | Generated Excel output; runtime files are ignored except the sample |
-| `dashboard/` | Dashboard specification and reproducible preview generator |
-| `docs/` | Architecture, setup, integrations, outputs, changelog, screenshots |
-| `tests/` | Automated behavior and regression coverage |
-| `config/` | Public company and board configuration |
+| `app/` | Unified CLI (`cli.py`), Streamlit entrypoint (`Home.py`), pages (`Browse`, `My Matches`, `My Tracker`, `Profile`, `Business Analytics`), and CRUD layer |
+| `dbio/` | Dual-backend SQL router (`duckdb_io.py` & `databricks.py`) + auto-initialization |
+| `ingestion/` | REST API clients (`adzuna`, `greenhouse`, `lever`, `rippling`, `ashby`) and raw payload writers |
+| `staging/` | Five-source normalization, cross-source deduplication, and data-quality checks |
+| `warehouse/` | Schema DDL, dimensional/fact loaders, experience-level parser, and SCD2 company logic |
+| `marts/` | 11 analytical mart SQL views (`mart_*`) and view refresh runner |
+| `orchestration/` | Schema bootstrap, locked pipeline runner, retention cleanup, and cold-storage encoder |
+| `export/` | Excel tracker exporter and static GitHub Pages JSON snapshot exporter |
+| `site/` | Instant-load static GitHub Pages dashboard (`index.html`) |
+| `.github/workflows/` | Automated CI (`ci.yml`) and 12h GitHub Pages pipeline/deploy (`deploy_pages.yml`) |
+| `config/` | Curated public company boards (`companies.yaml`), `enterprise_portals.yaml`, and `profile.yaml` |
+| `tests/` | Automated unit and end-to-end DuckDB integration tests |
 
-## Source Details
-
-### Adzuna
-
-Adzuna is paginated by query, country, and page. The country is validated
-against an allowlist before the request. Its records are normalized from
-`company.display_name`, `location.display_name`, `title`, `created`, and
-`description`.
-
-### Greenhouse
-
-Greenhouse boards are configured with public board identifiers. The pipeline
-uses `company_name`, `first_published`, `application_deadline`,
-`location.name`, and `content` from the board response. The current verified
-boards are Figma, Stripe, and Coinbase.
-
-### Lever
-
-Lever is called with `mode=json`. The API returns epoch-millisecond values for
-`createdAt` and `closedAt`, which are converted to warehouse dates. The
-current verified boards are `leverdemo` and `palantir`.
-
-### Rippling
-
-Rippling uses the public v2 board API. The list call is paginated and each job
-is followed by a detail call with a maximum of five concurrent detail calls.
-The verified board is Gather:
-
-```text
-https://ats.rippling.com/api/v2/board/gather/jobs
-```
-
-The normalized fields are `uuid`, `name`, `workLocations`, `createdOn`,
-`description`, and `companyName`.
+---
 
 ## Data Rules
 
 - Raw tables append one JSON text payload per source row.
-- Staging normalizes source-specific fields into one common shape.
-- Cross-source deduplication uses normalized company, title, and location.
-- The earliest `first_seen_at` is retained and `last_seen_at` advances on re-seen records.
-- Facts are upserted on `(posting_id, date_posted)` and disappeared jobs are not deleted.
-- Missing closing dates remain NULL in the warehouse and become `Not specified` in Excel.
-- `is_likely_closed` is computed in marts when `last_seen_at` is older than three days.
-- SCD2 company versions are created only when the tracked display attribute changes.
-- A source failure is isolated; zero rows are valid; all-source failure skips downstream stages.
+- Staging normalizes source-specific fields into one common shape and classifies `role_family` (`DE`, `DA`, `DS`, `BI`, `SWE`, `OTHER`).
+- Cross-source deduplication uses normalized company, title, and location; earliest `first_seen_at` is retained while `last_seen_at` advances on re-seen records.
+- Facts are upserted on `(posting_id, date_posted)` and stale postings are encoded into compressed `.jsonl.gz` cold storage after the retention window.
+- `is_likely_closed` is computed downstream in marts when `closing_date` passes or `last_seen_at` ages past the active threshold.
+- SCD2 company versions are created only when tracked display attributes change.
+- Each source is isolated; missing optional credentials (`Adzuna`) skip cleanly without blocking public ATS ingestion.
 
-## Connecting Another Project
-
-Use the marts rather than the raw or staging tables. The simplest SQL query is:
-
-```sql
-SELECT
-  posting_id,
-  company_name,
-  job_title,
-  location,
-  date_posted,
-  closing_date,
-  date_applied,
-  is_likely_closed,
-  last_seen_at
-FROM workspace.default.mart_application_tracker
-ORDER BY date_posted DESC;
-```
-
-From Python, use the Databricks SQL connector with the same host, HTTP path,
-token, catalog, and schema values used by this project. See the complete
-example in `docs/outputs-guide.md`.
-
-Power BI and Tableau should connect to `workspace.default` and import only:
-
-```text
-mart_skill_demand_trend
-mart_hiring_velocity
-mart_company_activity
-mart_application_tracker
-```
-
-## Known Limitations
-
-- The pipeline is manually run; no scheduler is included.
-- Power BI/Tableau native report files must be saved from the desktop tool.
-- The repository contains verified PNG previews, not a native `.pbix` file.
-- Exact-title collisions across companies remain a known deduplication risk.
-- Raw data is append-only until the configured retention cleanup is run.
-- External projects must not write directly to fact or dimension tables.
+---
 
 ## GitHub
 
@@ -240,6 +165,3 @@ Repository:
 ```text
 https://github.com/manva-niso/DataWarehouse.
 ```
-
-The repository intentionally excludes `.env`, virtual environments, caches,
-agent/LLM tooling, and other runtime clutter.

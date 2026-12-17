@@ -55,7 +55,7 @@ COPY config/ ./config/
 COPY pyproject.toml ./
 
 # Ensure storage directories exist
-RUN mkdir -p /app/exports /app/.streamlit
+RUN mkdir -p /app/data /app/exports /app/.streamlit
 
 # Streamlit configuration for production
 RUN echo '\
@@ -77,5 +77,5 @@ EXPOSE 8501
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
     CMD curl -f http://localhost:8501/_stcore/health || exit 1
 
-# Launch Streamlit application
-CMD ["streamlit", "run", "app/Home.py"]
+# Launch Streamlit application via standalone CLI (auto-bootstraps DuckDB if no Databricks credentials)
+CMD ["python", "-m", "app.cli", "--address", "0.0.0.0", "--port", "8501"]

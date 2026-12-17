@@ -1,0 +1,58 @@
+name: Deploy GitHub Pages Dashboard
+
+on:
+  push:
+    branches:
+      - main
+  schedule:
+    - cron: "0 */12 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up uv
+        uses: astral-sh/uv@v4
+
+      - name: Install Python and dependencies
+        run: uv sync --frozen --no-dev
+
+      - name: Run live ingestion pipeline (DuckDB)
+        env:
+          DB_BACKEND: duckdb
+          ADZUNA_APP_ID: ${{ secrets.ADZUNA_APP_ID }}
+          ADZUNA_APP_KEY: ${{ secrets.ADZUNA_APP_KEY }}
+          ADZUNA_QUERY: ${{ secrets.ADZUNA_QUERY || 'data engineer' }}
+          ADZUNA_COUNTRY: ${{ secrets.ADZUNA_COUNTRY || 'in' }}
+          ADZUNA_PAGES: ${{ secrets.ADZUNA_PAGES || '1' }}
+        run: uv run python -m orchestration.run_pipeline
+
+      - name: Export static dashboard JSON
+        env:
+          DB_BACKEND: duckdb
+        run: uv run python -m export.export_static_site --out site/data
+
+      - name: Upload GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

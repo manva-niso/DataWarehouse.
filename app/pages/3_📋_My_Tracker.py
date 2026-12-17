@@ -1,3 +1,5 @@
+"""Saved career opportunities, research notes, and Excel export."""
+
 import sys
 from pathlib import Path
 
@@ -8,34 +10,16 @@ for _p in Path(__file__).resolve().parents:
             sys.path.insert(0, str(_p))
         break
 
-from datetime import date
-import pandas as pd
-import streamlit as st
-
-from app.crud import add_note, delete_note, get_notes, mark_application, unmark_application
-from dbio import query_rows
-from export.export_tracker import export_tracker_to_excel
-
-import sys
-from pathlib import Path
 import urllib.parse
-
-# Ensure repository root is in sys.path
-for _p in Path(__file__).resolve().parents:
-    if (_p / "dbio").is_dir() and (_p / "app").is_dir():
-        if str(_p) not in sys.path:
-            sys.path.insert(0, str(_p))
-        break
-
-from datetime import date
-import pandas as pd
 import streamlit as st
 
 from app.crud import add_note, delete_note, get_notes, unmark_application
-from dbio import query_rows
+from dbio import ensure_initialized, query_rows
+from dbio.duckdb_io import get_exports_dir
 from export.export_tracker import export_tracker_to_excel
 
 st.set_page_config(page_title="Saved Opportunities - Job Market Pulse", page_icon="📋", layout="wide")
+ensure_initialized()
 
 st.title("📋 Saved Opportunities & Research Notes")
 st.caption("Review your bookmarked career opportunities, direct application links, and private research notes")
@@ -72,7 +56,7 @@ with top_c1:
     st.metric("Total Bookmarked Opportunities", len(saved_jobs))
 
 with top_c2:
-    export_path = Path("exports") / "saved_opportunities.xlsx"
+    export_path = get_exports_dir() / "saved_opportunities.xlsx"
     if st.button("📥 Export Saved Opportunities to Excel", use_container_width=True):
         try:
             final_path = export_tracker_to_excel(str(export_path))
@@ -155,4 +139,3 @@ else:
                         st.rerun()
 
             st.divider()
-

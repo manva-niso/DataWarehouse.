@@ -14,7 +14,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from dbio.databricks import query_rows, run_sql
+from dbio import query_rows, run_sql
 
 logger = logging.getLogger(__name__)
 

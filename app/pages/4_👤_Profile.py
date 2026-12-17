@@ -1,5 +1,6 @@
-"""Candidate Target Profile Settings for Match Engine."""
+"""Candidate Target Profile & Optional API Settings."""
 
+import os
 import sys
 from pathlib import Path
 
@@ -11,17 +12,18 @@ for _p in Path(__file__).resolve().parents:
         break
 
 import streamlit as st
+
 from app.crud import get_cataloged_skills, get_profile, upsert_profile
+from dbio import ensure_initialized, get_backend
 from marts.refresh import refresh_mart_views
 
 st.set_page_config(page_title="Target Profile - Job Market Pulse", page_icon="👤", layout="wide")
+ensure_initialized()
 
-st.title("👤 Target Career Profile")
+st.title("👤 Target Career Profile & Settings")
 st.caption("Customize your target roles, skills, and preferences to automatically adjust matching scores")
 
 all_skills = get_cataloged_skills()
-
-# Fetch current profile
 current = get_profile()
 
 with st.form("profile_form"):
@@ -41,24 +43,34 @@ with st.form("profile_form"):
             "Preferred Locations (comma separated)",
             value=", ".join(current.get("preferred_locations", ["Remote", "India", "Bengaluru"])),
         )
+        remote_options = ["ANY", "REMOTE_ONLY", "HYBRID", "ONSITE"]
+        cur_remote = current.get("remote_preference", "ANY")
         remote_pref = st.selectbox(
             "Remote Preference",
-            ["ANY", "REMOTE_ONLY", "HYBRID", "ONSITE"],
-            index=["ANY", "REMOTE_ONLY", "HYBRID", "ONSITE"].index(current.get("remote_preference", "ANY")),
+            remote_options,
+            index=remote_options.index(cur_remote) if cur_remote in remote_options else 0,
         )
 
     with c2:
         st.subheader("4. Seniority & Compensation")
+        seniority_options = ["ENTRY", "MID", "SENIOR", "LEAD"]
+        cur_sen = current.get("seniority_level", "ENTRY")
         seniority = st.selectbox(
             "Target Seniority Level",
-            ["ENTRY", "MID", "SENIOR", "LEAD"],
-            index=["ENTRY", "MID", "SENIOR", "LEAD"].index(current.get("seniority_level", "ENTRY")),
+            seniority_options,
+            index=seniority_options.index(cur_sen) if cur_sen in seniority_options else 0,
         )
         sal_col1, sal_col2 = st.columns(2)
         with sal_col1:
             min_salary = st.number_input("Minimum Desired Salary", value=float(current.get("min_salary", 0.0)), step=50000.0)
         with sal_col2:
-            currency = st.selectbox("Currency", ["INR", "USD", "EUR", "GBP"], index=0)
+            currency_options = ["INR", "USD", "EUR", "GBP"]
+            cur_curr = current.get("currency", "INR")
+            currency = st.selectbox(
+                "Currency",
+                currency_options,
+                index=currency_options.index(cur_curr) if cur_curr in currency_options else 0,
+            )
 
     st.markdown("---")
     submitted = st.form_submit_button("💾 Save Profile & Re-score Matches", use_container_width=True)
@@ -79,3 +91,33 @@ with st.form("profile_form"):
             st.success("✅ Profile updated successfully! Your match scores have been recalculated.")
         except Exception as exc:
             st.error(f"Error saving profile: {exc}")
+
+st.markdown("---")
+with st.expander("⚙️ Optional External Integrations (Adzuna API & Databricks Override)"):
+    backend = get_backend()
+    st.write(f"**Active Warehouse Backend**: `{backend}`")
+    st.caption(
+        "Public ATS boards (Greenhouse, Lever, Ashby, Rippling) require zero API keys. "
+        "To also ingest Adzuna search results or connect your own Databricks SQL warehouse during this session, "
+        "provide your credentials below (or set them in `.env`)."
+    )
+    with st.form("optional_keys_form"):
+        adz_id = st.text_input("ADZUNA_APP_ID (optional)", value="", placeholder="your_adzuna_app_id")
+        adz_key = st.text_input("ADZUNA_APP_KEY (optional)", value="", type="password", placeholder="your_adzuna_app_key")
+        k1, k2, k3 = st.columns(3)
+        with k1:
+            adz_query = st.text_input("ADZUNA_QUERY", value=os.getenv("ADZUNA_QUERY", "data engineer"))
+        with k2:
+            adz_country = st.text_input("ADZUNA_COUNTRY", value=os.getenv("ADZUNA_COUNTRY", "in"))
+        with k3:
+            adz_pages = st.number_input("ADZUNA_PAGES", min_value=1, max_value=10, value=int(os.getenv("ADZUNA_PAGES", "1") or 1))
+        apply_keys = st.form_submit_button("Apply Session Settings")
+        if apply_keys:
+            if adz_id.strip():
+                os.environ["ADZUNA_APP_ID"] = adz_id.strip()
+            if adz_key.strip():
+                os.environ["ADZUNA_APP_KEY"] = adz_key.strip()
+            os.environ["ADZUNA_QUERY"] = adz_query.strip() or "data engineer"
+            os.environ["ADZUNA_COUNTRY"] = adz_country.strip() or "in"
+            os.environ["ADZUNA_PAGES"] = str(int(adz_pages))
+            st.success("Session settings applied! Run **🔄 Ingest Fresh Jobs** on the Browse page to pull with these settings.")
