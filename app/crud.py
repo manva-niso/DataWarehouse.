@@ -268,6 +268,7 @@ def trigger_reload_pipeline() -> dict[str, Any]:
         _fetch_source,
         _run_staging,
         archive_stale_postings,
+        cleanup_raw_tables,
         log_pipeline_run,
     )
     from staging.data_quality_checks import run_data_quality_checks
@@ -307,6 +308,7 @@ def trigger_reload_pipeline() -> dict[str, Any]:
         load_user_profile()
         refresh_mart_views()
         archive_stale_postings(retention_days=7)
+        cleanup_raw_tables(retention_days=30)
 
     return {
         "run_id": run_id,

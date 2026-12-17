@@ -170,9 +170,11 @@ def test_trigger_archive(mock_refresh, mock_archive):
 @patch("warehouse.loaders.load_fact_job_posting")
 @patch("warehouse.loaders.load_user_profile")
 @patch("marts.refresh.refresh_mart_views")
+@patch("orchestration.run_pipeline.cleanup_raw_tables", return_value={"raw_adzuna": 0})
 @patch("orchestration.run_pipeline.archive_stale_postings", return_value={"archived": 0, "deleted": 0})
 def test_trigger_reload_pipeline(
     mock_archive,
+    mock_cleanup,
     mock_refresh,
     mock_profile,
     mock_facts,
@@ -192,4 +194,5 @@ def test_trigger_reload_pipeline(
     mock_dq.assert_called_once()
     mock_facts.assert_called_once()
     mock_refresh.assert_called_once()
+    mock_cleanup.assert_called_once_with(retention_days=30)
 

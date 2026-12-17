@@ -14,10 +14,12 @@ import os
 import re
 import threading
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-import duckdb
 from dotenv import load_dotenv
+
+if TYPE_CHECKING:
+    import duckdb
 
 from dbio.databricks import split_statements
 
@@ -72,7 +74,7 @@ def get_duckdb_path() -> Path:
     return get_data_dir() / "job_market_pulse.duckdb"
 
 
-def _ensure_macros(conn: duckdb.DuckDBPyConnection) -> None:
+def _ensure_macros(conn: Any) -> None:
     """Register Databricks-compatible scalar SQL macros in DuckDB."""
     conn.execute(
         """
@@ -483,7 +485,9 @@ def _bind_named_params(sql: str, parameters: dict | list | None) -> tuple[str, d
     return converted, filtered_params
 
 
-def _connection() -> duckdb.DuckDBPyConnection:
+def _connection():
+    import duckdb
+
     db_path = get_duckdb_path()
     existed = db_path.exists()
     conn = duckdb.connect(str(db_path))

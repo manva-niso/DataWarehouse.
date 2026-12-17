@@ -23,8 +23,8 @@ WITH all_postings AS (
     arc.source_id,
     arc.role_family,
     arc.date_posted,
-    FALSE AS is_fresher,
-    'UNSPECIFIED' AS experience_level
+    COALESCE(arc.is_fresher, FALSE) AS is_fresher,
+    COALESCE(arc.experience_level, 'UNSPECIFIED') AS experience_level
   FROM fact_job_posting_archive arc
 )
 SELECT

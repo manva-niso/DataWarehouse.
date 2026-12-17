@@ -73,7 +73,9 @@ def test_main_second_run_logs_already_running_and_exits(mock_kill, mock_log, tmp
 @patch("orchestration.run_pipeline.load_user_profile")
 @patch("orchestration.run_pipeline.refresh_mart_views")
 @patch("orchestration.run_pipeline.archive_stale_postings", return_value={"archived": 0, "deleted": 0})
+@patch("orchestration.run_pipeline.cleanup_raw_tables", return_value={"raw_adzuna": 0})
 def test_main_successful_run_logs_overall_success(
+    mock_cleanup,
     mock_archive,
     mock_refresh,
     mock_profile,
@@ -94,6 +96,7 @@ def test_main_successful_run_logs_overall_success(
         if call.args[1] == "SUCCESS" and call.args[2] == {"OVERALL": 0}
     ]
     assert overall_call
+    mock_cleanup.assert_called_once_with(retention_days=30)
     assert not (tmp_path / "lock").exists()
 
 

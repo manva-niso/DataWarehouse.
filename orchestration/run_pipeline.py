@@ -305,6 +305,9 @@ def main() -> None:
                 logger.info("Starting archive retention")
                 archive_res = archive_stale_postings(retention_days=7)
                 log_pipeline_run(run_id, "SUCCESS", {"ARCHIVE": archive_res["archived"]})
+                logger.info("Starting raw bronze retention cleanup")
+                raw_cleanup = cleanup_raw_tables(retention_days=30)
+                log_pipeline_run(run_id, "SUCCESS", {"RAW_CLEANUP": sum(raw_cleanup.values())})
                 overall = "SUCCESS" if len(succeeded) == len(SOURCES) else "PARTIAL"
             except Exception as exc:  # noqa: BLE001
                 logger.error("Downstream stages failed: %s", exc)

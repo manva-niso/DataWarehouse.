@@ -114,10 +114,21 @@ CREATE TABLE IF NOT EXISTS fact_job_posting_archive (
   last_seen_at TIMESTAMP NOT NULL,
   is_incomplete BOOLEAN NOT NULL,
   archived_at TIMESTAMP NOT NULL,
-  archive_reason STRING NOT NULL
+  archive_reason STRING NOT NULL,
+  is_fresher BOOLEAN,
+  experience_level STRING
 )
 USING DELTA
-COMMENT 'Archived job postings pruned from live facts when closing_date has passed or posting is unseen for retention window.';
+COMMENT 'Lean historical metadata for archived postings so longitudinal SQL marts retain full coverage.';
+
+CREATE TABLE IF NOT EXISTS cold_storage_archive (
+  posting_id STRING NOT NULL,
+  archived_at TIMESTAMP NOT NULL,
+  archive_reason STRING NOT NULL,
+  payload_gz_b64 STRING NOT NULL
+)
+USING DELTA
+COMMENT 'Persistent gzip-compressed base64 cold-storage archive of full posting payloads.';
 
 CREATE TABLE IF NOT EXISTS fact_posting_skill_mention (
   posting_id STRING NOT NULL,

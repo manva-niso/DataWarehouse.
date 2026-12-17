@@ -39,6 +39,7 @@ SELECT
   f.date_posted,
   f.closing_date,
   f.last_seen_at,
+  f.is_archived,
   (f.is_archived OR (f.closing_date IS NOT NULL AND f.closing_date < CURRENT_DATE()) OR f.last_seen_at < CURRENT_TIMESTAMP() - INTERVAL 7 DAY) AS is_likely_closed,
   a.date_applied,
   f.role_family,

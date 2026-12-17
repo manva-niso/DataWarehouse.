@@ -28,7 +28,7 @@ from app.crud import (
 )
 from dbio import ensure_initialized, query_rows
 from orchestration.archive_encoder import (
-    ENCODED_ARCHIVE_PATH,
+    export_cold_archive_gz_bytes,
     get_existing_archived_ids,
     load_encoded_archived_postings,
 )
@@ -78,7 +78,7 @@ with act_col2:
                 if archived > 0:
                     st.session_state["action_status"] = (
                         "success",
-                        f"Encoded {archived:,} outdated postings to exports/archived_postings_encoded.jsonl.gz and purged {deleted:,} from database."
+                        f"Compressed & archived {archived:,} outdated postings to cold_storage_archive (+ .jsonl.gz) and purged {deleted:,} from active tables."
                     )
                 else:
                     st.session_state["action_status"] = (
@@ -171,8 +171,9 @@ base_table = "mart_application_tracker"
 where_clauses = []
 params = {}
 
-# Exclude user-hidden jobs
+# Exclude user-hidden jobs and show only active (non-archived) rows in Live Database mode
 where_clauses.append("t.posting_id NOT IN (SELECT posting_id FROM hidden_jobs)")
+where_clauses.append("t.is_archived = FALSE")
 
 # Fresher & Experience Filters
 if fresher_only:
@@ -304,15 +305,14 @@ with tab_live:
     """
 
     if status_option == "Offline Encoded Archive":
-        if ENCODED_ARCHIVE_PATH.exists():
-            with open(ENCODED_ARCHIVE_PATH, "rb") as gz_file:
-                st.download_button(
-                    "📥 Download Encoded Cold-Storage Archive (.jsonl.gz)",
-                    data=gz_file.read(),
-                    file_name="archived_postings_encoded.jsonl.gz",
-                    mime="application/gzip",
-                )
         all_archived = load_encoded_archived_postings(limit=300)
+        if all_archived:
+            st.download_button(
+                "📥 Download Encoded Cold-Storage Archive (.jsonl.gz)",
+                data=export_cold_archive_gz_bytes(),
+                file_name="archived_postings_encoded.jsonl.gz",
+                mime="application/gzip",
+            )
         rows = all_archived[offset : offset + PAGE_SIZE]
     else:
         try:
