@@ -33,9 +33,26 @@ jobs:
       - name: Install Python and dependencies
         run: uv sync --frozen --no-dev
 
+      - name: Restore persisted DuckDB warehouse state
+        uses: actions/cache@v4
+        with:
+          path: data/job_market_pulse.duckdb
+          key: duckdb-state-${{ github.run_id }}
+          restore-keys: |
+            duckdb-state-
+
+      - name: Ensure DuckDB schema is initialized
+        env:
+          DB_BACKEND: duckdb
+          DUCKDB_PATH: data/job_market_pulse.duckdb
+        run: |
+          mkdir -p data
+          uv run python -m orchestration.apply_schema
+
       - name: Run live ingestion pipeline (DuckDB)
         env:
           DB_BACKEND: duckdb
+          DUCKDB_PATH: data/job_market_pulse.duckdb
           ADZUNA_APP_ID: ${{ secrets.ADZUNA_APP_ID }}
           ADZUNA_APP_KEY: ${{ secrets.ADZUNA_APP_KEY }}
           ADZUNA_QUERY: ${{ secrets.ADZUNA_QUERY || 'data engineer' }}
@@ -46,6 +63,7 @@ jobs:
       - name: Export static dashboard JSON
         env:
           DB_BACKEND: duckdb
+          DUCKDB_PATH: data/job_market_pulse.duckdb
         run: uv run python -m export.export_static_site --out site/data
 
       - name: Upload GitHub Pages artifact
