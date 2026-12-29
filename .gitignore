@@ -25,3 +25,7 @@ docs/Job_Market_Pulse_to_read_reference_complete.md
 opencode.json
 
 orchestration/.pipeline.lock
+
+# Unnecessary / generated artifacts
+**/.gitkeep
+exports/*.xlsx
