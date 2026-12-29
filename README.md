@@ -11,9 +11,11 @@
 ## Architecture Highlights
 
 - **Medallion ELT Pipeline**: Ingests live job postings from **Greenhouse, Lever, Ashby, Rippling, and Adzuna** into append-only bronze `raw_*` tables, normalizes and deduplicates in silver staging tables, and loads a star-schema warehouse (`dim_*` + `fact_*`).
-- **SCD Type 2 Company Tracking**: Tracks historical company changes via `warehouse/scd2_company.sql` alongside an experience-level parser and automated data-quality checks (`staging/data_quality_checks.py`).
+- **Observed Live Run & Quality Contracts**: **95/95 tests passing** (`.venv\Scripts\python.exe -m pytest`). Verified live run (`docs/DQ_RUN_REPORT.md`, `run_id=20261229-111622`, `103.04s`): **`7,360` raw → `7,167` deduplicated facts** (**`2.62%`** dedup rate), **4/4 DQ checks `PASS`**, automatic Databricks → DuckDB fallback, `date_posted` `0.03%` null, `closing_date` `99.99%` null. Architecture trade-offs & scaling triggers documented in `docs/DATA_CONTRACTS_AND_FAILURE_MODES.md`.
 - **11 Analytical Marts**: Hiring velocity, company activity, role market, salary summary, skill demand trends, posting longevity/seasonality, source quality, job match scoring, and application funnel/tracker.
 - **Zero-Cloud-Setup Default**: Runs standalone on an embedded **DuckDB** warehouse pulling from 40+ public ATS boards in `config/companies.yaml` with zero API keys required.
+
+> **Known limitations / backlog:** Scheduled workflow currently persists DuckDB via `actions/cache@v4` (ephemeral — 7-day eviction risk; migrate to object storage / MotherDuck for durable SCD2 history), replace regex SQL transpilation (`dbio/duckdb_io.py`) with `dbt-core` (`dbt-duckdb` / `dbt-databricks` + `dbt snapshot`), fix diagram `company_sk` wording to match the current schema, and consider renaming repo to remove the trailing dot (`DataWarehouse.`).
 
 ## Data & Flow Diagrams
 
