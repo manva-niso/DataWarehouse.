@@ -29,3 +29,7 @@ orchestration/.pipeline.lock
 # Unnecessary / generated artifacts
 **/.gitkeep
 exports/*.xlsx
+
+# Local agent context
+AGENTS.md
+
