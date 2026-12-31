@@ -59,18 +59,6 @@ erDiagram
 
 ## Dashboard Previews
 
-### Live Static Dashboard (GitHub Pages)
-
-| Job Explorer | Market Intelligence (6 Gold Marts) |
-| :---: | :---: |
-| ![Job Explorer](docs/screenshots/dashboard-overview.png) | ![Market Intelligence](docs/screenshots/dashboard-market-intelligence.png) |
-
-| Enterprise & Fresher Hub |
-| :---: |
-| ![Enterprise & Fresher Hub](docs/screenshots/dashboard-enterprise-hub-top.png) |
-
-### Warehouse Mart Snapshots
-
 ![Hiring Velocity](docs/screenshots/hiring-velocity.png)
 ![Skill Demand Trend](docs/screenshots/skill-demand-trend.png)
 ![Company Activity](docs/screenshots/company-activity.png)
